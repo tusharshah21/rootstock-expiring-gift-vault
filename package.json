@@ -1,0 +1,17 @@
+{
+  "name": "expiring-gift-vault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Time-constrained value transfer state machine on Rootstock",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:testnet": "hardhat run --network rootstockTestnet scripts/deploy.js",
+    "verify:testnet": "hardhat verify --network rootstockTestnet"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^16.4.5",
+    "hardhat": "^2.22.18"
+  }
+}
