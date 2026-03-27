@@ -135,6 +135,32 @@ describe("ExpiringGiftVault", function () {
     await expect(vault.connect(attacker).refundGift(0)).to.be.revertedWith("Only sender can refund");
   });
 
+  it("allows sender to update recipient before expiry", async function () {
+    const { vault, sender, recipient, attacker } = await loadFixture(deployFixture);
+    await createGift(vault, sender, recipient, 1000n, 500);
+
+    await expect(vault.connect(sender).updateRecipient(0, attacker.address))
+      .to.emit(vault, "GiftRecipientUpdated")
+      .withArgs(0, sender.address, recipient.address, attacker.address);
+
+    const gift = await vault.getGift(0);
+    expect(gift.recipient).to.equal(attacker.address);
+  });
+
+  it("blocks recipient update by non-sender or after expiry", async function () {
+    const { vault, sender, recipient, attacker } = await loadFixture(deployFixture);
+    const { expiry } = await createGift(vault, sender, recipient, 1000n, 100);
+
+    await expect(vault.connect(attacker).updateRecipient(0, attacker.address)).to.be.revertedWith(
+      "Only sender can update recipient"
+    );
+
+    await time.increaseTo(expiry + 1);
+    await expect(vault.connect(sender).updateRecipient(0, attacker.address)).to.be.revertedWith(
+      "Cannot update after expiry"
+    );
+  });
+
   it("prevents double claim and cross-path refund", async function () {
     const { vault, sender, recipient } = await loadFixture(deployFixture);
     await createGift(vault, sender, recipient, 1000n, 500);
@@ -156,16 +182,13 @@ describe("ExpiringGiftVault", function () {
     await expect(vault.connect(recipient).claimGift(0)).to.be.revertedWith("Gift already refunded");
   });
 
-  it("enforces exact expiry boundary (strict inequality)", async function () {
+  it("enforces exact expiry boundary (claim blocked, refund allowed)", async function () {
     const { vault, sender, recipient } = await loadFixture(deployFixture);
     const { expiry } = await createGift(vault, sender, recipient, 1000n, 100);
 
     await time.increaseTo(expiry);
 
     await expect(vault.connect(recipient).claimGift.staticCall(0)).to.be.revertedWith("Gift expired");
-    await expect(vault.connect(sender).refundGift.staticCall(0)).to.be.revertedWith("Gift not expired yet");
-
-    await time.increase(1);
     await expect(vault.connect(sender).refundGift(0)).to.emit(vault, "GiftRefunded");
   });
 

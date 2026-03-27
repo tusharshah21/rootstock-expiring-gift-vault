@@ -9,7 +9,7 @@ A primitives-first Rootstock smart contract project that models **time-constrain
 Only two terminal outcomes are possible:
 
 1. Recipient claims funds **before** expiry
-2. Sender refunds funds **after** expiry
+2. Sender refunds funds **at or after** expiry
 
 This demonstrates blockchain primitives directly:
 - **State**: per-gift stored values + transition flags
@@ -34,7 +34,7 @@ Each gift is represented by:
                            v
                         [CREATED]
                         /       \
- claimGift(by recipient, now < expiry)   refundGift(by sender, now > expiry)
+ claimGift(by recipient, now < expiry)   refundGift(by sender, now >= expiry)
                       /                   \
                      v                     v
                  [CLAIMED]            [REFUNDED]
@@ -49,11 +49,20 @@ No further transitions are allowed.
 - Only recipient may claim
 - Claim must happen strictly before expiry (`now < expiry`)
 - Only sender may refund
-- Refund must happen strictly after expiry (`now > expiry`)
+- Refund may happen at or after expiry (`now >= expiry`) to avoid a dead zone
+- Sender may update recipient before expiry while gift is still active
 - Claim/refund can execute once only
 - Reentrancy is mitigated with:
   - checks-effects-interactions pattern
   - `nonReentrant` lock modifier
+
+### Reviewer-Driven Improvements
+
+- **Boundary gap removed**: no timestamp dead-zone at `now == expiry`.
+- **Recipient correction added**: `updateRecipient(giftId, newRecipient)` allows sender to fix a wrong recipient before expiry.
+- **Documented operational constraints**:
+  - If payout addresses are contracts that reject native token transfers, payouts can revert.
+  - `block.timestamp` is used intentionally; small miner-time drift is acceptable for this use case.
 
 ## Project Structure
 
