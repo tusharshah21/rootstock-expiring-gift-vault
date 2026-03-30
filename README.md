@@ -26,22 +26,27 @@ Each gift is represented by:
 - `claimed` (bool)
 - `refunded` (bool)
 
-### State Machine (Text Diagram)
+### Interaction Flow (Mermaid)
 
-```text
-             createGift(msg.value > 0, expiry > now)
-                           |
-                           v
-                        [CREATED]
-                        /       \
- claimGift(by recipient, now < expiry)   refundGift(by sender, now >= expiry)
-                      /                   \
-                     v                     v
-                 [CLAIMED]            [REFUNDED]
-
-Terminal states are mutually exclusive.
-No further transitions are allowed.
+```mermaid
+flowchart TD
+  A["Sender creates gift\nmsg.value > 0, expiry > now"] --> B["Gift Active"]
+  B -->|"Recipient claims\nrecipient && now < expiry"| C["Claimed (Terminal)"]
+  B -->|"Sender refunds\nsender && now >= expiry"| D["Refunded (Terminal)"]
 ```
+
+### State Machine (Mermaid)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active: createGift(value > 0, expiry > now)
+  Active --> Claimed: claimGift by recipient && now < expiry
+  Active --> Refunded: refundGift by sender && now >= expiry
+  Claimed --> [*]
+  Refunded --> [*]
+```
+
+Terminal states are mutually exclusive, and no further transitions are allowed once claimed or refunded.
 
 ### Rules and Constraints
 
